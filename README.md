@@ -2,6 +2,8 @@
 
 Installierbare Web-App (PWA) zum Tracken von Krafttraining – gebaut für das iPhone, läuft genauso am Desktop.
 
+**Live:** https://fitness-tracker-mani.vercel.app
+
 ![Fortschritt am Desktop](docs/desktop-fortschritt.png)
 
 ## Funktionen
