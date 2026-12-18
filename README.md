@@ -3,6 +3,7 @@
 Installierbare Web-App (PWA) zum Tracken von Krafttraining – gebaut für das iPhone, läuft genauso am Desktop.
 
 **Live:** https://fitness-tracker-mani.vercel.app
+**Android-App (Englisch):** [fitness-tracker.apk](https://github.com/manihbb/fitness-tracker/releases/latest/download/fitness-tracker.apk)
 
 ![Fortschritt am Desktop](docs/desktop-fortschritt.png)
 
@@ -35,7 +36,10 @@ Installierbare Web-App (PWA) zum Tracken von Krafttraining – gebaut für das i
 | `app.js` | Oberfläche (Training, Fortschritt, Körper, Plan) |
 | `charts.js` | Liniendiagramme, Sparklines, Tooltips |
 | `muscles.js` | Muskel-Figur und Zuordnung Übung → Muskeln |
+| `i18n.js` | Übersetzungen Deutsch → Englisch |
+| `config.js` | Sprache und Modus (Web: Deutsch mit Daten, Android: Englisch und leer) |
 | `sw.js` | Offline-Cache |
+| `android-app/` | Android-Hülle mit Capacitor, Build über GitHub Actions |
 
 ## Lokal starten
 
@@ -44,6 +48,16 @@ python -m http.server 8000
 ```
 
 Dann `http://localhost:8000` öffnen. Am iPhone: Seite in Safari öffnen → Teilen → **Zum Home-Bildschirm**.
+
+## Android-App
+
+Die Android-App ist dieselbe Web-App, verpackt mit [Capacitor](https://capacitorjs.com): englische Oberfläche, ohne gespeicherte Daten, Woche 1 beginnt mit der ersten Nutzung. Bei jedem Push auf `main` baut GitHub Actions eine signierte APK und veröffentlicht sie unter [Releases](https://github.com/manihbb/fitness-tracker/releases).
+
+```bash
+cd android-app
+npm install
+npm run sync   # Web-Teil nach www/ bauen und ins Android-Projekt kopieren
+```
 
 ## Lizenz
 

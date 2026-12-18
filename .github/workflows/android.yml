@@ -1,0 +1,66 @@
+# Baut die Android-App (Englisch, leer) und veröffentlicht die APK als GitHub-Release.
+# Download-Link immer aktuell: https://github.com/manihbb/fitness-tracker/releases/latest/download/fitness-tracker.apk
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.js', '*.html', '*.css', 'icons/**', 'android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Web-Teil bauen und in Android-Projekt kopieren
+        run: npm ci && npm run sync
+
+      - name: Keystore aus Secret holen
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+
+      - name: APK bauen (signiert)
+        working-directory: android-app/android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: fitness
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/fitness-tracker.apk"
+
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.${{ github.run_number }}
+          name: Fitness-Tracker for Android 1.0.${{ github.run_number }}
+          make_latest: true
+          files: fitness-tracker.apk
+          body: |
+            **Fitness-Tracker for Android** – workout log with a 5-day plan, progress charts and body tracking. Everything is stored on your phone only.
+
+            **Install**
+            1. Download `fitness-tracker.apk` below on your Android phone.
+            2. Open it. If asked, allow your browser or file manager to *install unknown apps*.
+            3. Tap **Install**. Updates install over the old version and keep your data.

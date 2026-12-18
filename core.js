@@ -39,7 +39,7 @@
     4: [{ from: 4, name: 'Rücken + Schultern', items: ['latziehen', 'rudern', 'butterfly-reverse', 'seitheben', 'schulterdruecken', 'beinheben'] }]
   };
   const variantsOf = ex => VARIANTS[ex.id] || ['m', 'h'];
-  const eqLabel = (ex, eq) => (ex && VARIANTS[ex.id] && eq === 'm') ? 'Maschine 1' : EQ[eq] || eq;
+  const eqLabel = (ex, eq) => T((ex && VARIANTS[ex.id] && eq === 'm') ? 'Maschine 1' : EQ[eq] || eq);
   // Frühere Hantel-Werte, die vorher aus dem Verlauf genommen wurden
   const HANTEL_SEED = {
     'seitheben': { '1-1': { w: 10, r: 8, at: '2026-12-01' }, '1-4': { w: 12.5, r: 8, at: '2026-12-05' }, '2-1': { w: 12.5, r: 8, at: '2026-12-07' } },
@@ -48,6 +48,7 @@
 
   /* ---------- Startdaten (aus der bisherigen Tabelle, Stand 13.12.2026) ---------- */
   function seed() {
+    if (APP.fresh) return freshSeed();
     // [Woche, Tag, Übung, Satz]
     const L = [
       [1, 1, 'brustpresse', '45x8'], [2, 1, 'brustpresse', '50x8'],
@@ -73,6 +74,19 @@
       days: DAYS.map(([day, name, items]) => ({ day, name, items: items.slice() })),
       exercises, body: {}, updatedAt: Date.now() // Körperwerte trägt jeder selbst ein (nicht im öffentlichen Code)
     }))));
+  }
+
+  /* Leere App (Android-Build): keine Einträge, aktueller Plan ohne Stichtag-Änderungen,
+     Woche 1 = Woche der ersten Nutzung. Namen in der eingestellten Sprache. */
+  function freshSeed() {
+    const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    const days = DAYS.map(([day, name, items]) => {
+      const c = (CHANGES[day] || []).slice(-1)[0];
+      return c ? { day, name: T(c.name), items: c.items.slice() } : { day, name: T(name), items: items.slice() };
+    });
+    const used = new Set(days.flatMap(d => d.items));
+    const exercises = CATALOG.filter(([id]) => used.has(id)).map(([id, name, type]) => ({ id, name: T(name), type, note: NOTES[id] ? T(NOTES[id]) : '', log: {} }));
+    return { v: 7, start: ymd(mon), days, exercises, body: {}, updatedAt: Date.now() };
   }
 
   /* Ab Woche 4 (21.12.2026): Tag 4 = Rücken + Schultern mit Beinheben hängend. Woche 1–3 bleibt wie trainiert. */
@@ -187,7 +201,7 @@
   }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch (e) { return false; } }
   function save() { state.updatedAt = Date.now(); const ok = persist(); listeners.forEach(f => f(state)); if (Eisen.sync) Eisen.sync.push(state); return ok; }
-  function replace(next) { if (!next || !Array.isArray(next.exercises)) throw new Error('Keine gültige Eisen-Datei'); state = migrate(next); save(); }
+  function replace(next) { if (!next || !Array.isArray(next.exercises)) throw new Error(T('Keine gültige Backup-Datei')); state = migrate(next); save(); }
 
   /* ---------- Datum & Wochen ---------- */
   const startDate = () => { const [y, m, d] = state.start.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -255,16 +269,16 @@
   const range = ex => isBW(ex) ? [8, 15] : ex.type === G ? [6, 10] : [8, 12];
   function suggestion(ex, w, d, eq) {
     const last = lastBefore(ex, w, d, eq), [lo, hi] = range(ex);
-    if (!last && isBW(ex)) return { w: 0, text: 'Erster Versuch', detail: `Ziel ${lo}–${hi} Wdh., sauber ohne Schwung`, up: false, r: lo };
-    if (!last) return { text: 'Startgewicht finden', detail: `Ziel ${lo}–${hi} Wdh., 1–2 im Tank`, up: false, r: lo };
+    if (!last && isBW(ex)) return { w: 0, text: T('Erster Versuch'), detail: T('Ziel {0}–{1} Wdh., sauber ohne Schwung', lo, hi), up: false, r: lo };
+    if (!last) return { text: T('Startgewicht finden'), detail: T('Ziel {0}–{1} Wdh., 1–2 im Tank', lo, hi), up: false, r: lo };
     const e = last.set;
     if (isBW(ex) && !(e.w > 0)) {
-      if (e.r >= hi) return { w: 0, r: hi, up: true, text: 'Schwerer machen', detail: hi + ' Wdh. geschafft: Zusatzgewicht oder langsamer' };
-      return { w: 0, r: e.r + 1, up: false, text: (e.r + 1) + ' Wdh.', detail: '1 Wdh. mehr (bis ' + hi + ')' };
+      if (e.r >= hi) return { w: 0, r: hi, up: true, text: T('Schwerer machen'), detail: T('{0} Wdh. geschafft: Zusatzgewicht oder langsamer', hi) };
+      return { w: 0, r: e.r + 1, up: false, text: T('{0} Wdh.', e.r + 1), detail: T('1 Wdh. mehr (bis {0})', hi) };
     }
-    if (e.r >= hi) return { w: e.w, r: lo, up: true, text: 'Gewicht erhöhen', detail: `${hi} Wdh. mit ${fmt(e.w, 2)} kg geschafft` };
+    if (e.r >= hi) return { w: e.w, r: lo, up: true, text: T('Gewicht erhöhen'), detail: T('{0} Wdh. mit {1} kg geschafft', hi, fmt(e.w, 2)) };
     const r = Math.min(e.r + 1, hi);
-    return { w: e.w, r, up: false, text: `${fmt(e.w, 2)} kg × ${r}`, detail: `Gleiches Gewicht, 1 Wdh. mehr (bis ${hi})` };
+    return { w: e.w, r, up: false, text: `${fmt(e.w, 2)} kg × ${r}`, detail: T('Gleiches Gewicht, 1 Wdh. mehr (bis {0})', hi) };
   }
   function change(ex) { // letzte zwei Trainings derselben Variante wie das letzte, in %
     const all = sessions(ex); if (!all.length) return null;
@@ -309,11 +323,11 @@
   }
 
   /* ---------- Format ---------- */
-  const fmt = (n, d = 1) => n == null || Number.isNaN(n) ? '–' : n.toLocaleString('de-DE', { maximumFractionDigits: d });
-  const fmtSet = e => !e ? '–' : e.w > 0 ? `${fmt(e.w, 2)} × ${e.r}` : `${e.r} Wdh.`;
+  const fmt = (n, d = 1) => n == null || Number.isNaN(n) ? '–' : n.toLocaleString(LOCALE, { maximumFractionDigits: d });
+  const fmtSet = e => !e ? '–' : e.w > 0 ? `${fmt(e.w, 2)} × ${e.r}` : T('{0} Wdh.', e.r);
   const num = s => { const v = parseFloat(String(s).replace(',', '.')); return Number.isFinite(v) ? v : null; };
-  const dShort = d => d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-  const fmtAt = set => { const d = atDate(set); if (!d) return ''; return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + (hasTime(set) ? ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' Uhr' : ''); };
+  const dShort = d => d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
+  const fmtAt = set => { const d = atDate(set); if (!d) return ''; return d.toLocaleDateString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit' }) + (hasTime(set) ? ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + T(' Uhr') : ''); };
 
   load();
   window.Eisen = {

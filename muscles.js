@@ -75,11 +75,11 @@
   function figure(id, size = 84) {
     const m = MAP[id] || { p: [], s: [] };
     const names = muscles(id);
-    return `<svg class="mfig" viewBox="-2 2 204 190" width="${size}" height="${Math.round(size * 190 / 204)}" role="img" aria-label="Trainierte Muskeln: ${names || 'keine Angabe'}"><title>${names}</title>${view(FRONT, m, 0)}${view(BACK, m, 100)}</svg>`;
+    return `<svg class="mfig" viewBox="-2 2 204 190" width="${size}" height="${Math.round(size * 190 / 204)}" role="img" aria-label="${T('Trainierte Muskeln')}: ${names || T('keine Angabe')}"><title>${names}</title>${view(FRONT, m, 0)}${view(BACK, m, 100)}</svg>`;
   }
-  function muscles(id) { const m = MAP[id]; return m ? m.p.concat(m.s).map(k => NAMES[k]).join(', ') : ''; }
-  function primary(id) { const m = MAP[id]; return m ? m.p.map(k => NAMES[k]).join(' · ') : ''; }
-  function secondary(id) { const m = MAP[id]; return m ? m.s.map(k => NAMES[k]).join(' · ') : ''; }
+  function muscles(id) { const m = MAP[id]; return m ? m.p.concat(m.s).map(k => T(NAMES[k])).join(', ') : ''; }
+  function primary(id) { const m = MAP[id]; return m ? m.p.map(k => T(NAMES[k])).join(' · ') : ''; }
+  function secondary(id) { const m = MAP[id]; return m ? m.s.map(k => T(NAMES[k])).join(' · ') : ''; }
 
   window.Muscles = { figure, muscles, primary, secondary, MAP };
 })();

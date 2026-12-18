@@ -1,6 +1,6 @@
 /* Eisen – kleine SVG-Diagramme ohne Bibliothek. Farben kommen aus CSS (.gl-*). */
 (function () {
-  const fmt = (n, d = 1) => n.toLocaleString('de-DE', { maximumFractionDigits: d });
+  const fmt = (n, d = 1) => n.toLocaleString(LOCALE, { maximumFractionDigits: d });
   let tipEl;
   function tip(x, y, html) {
     if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'gl-tip'; tipEl.setAttribute('role', 'status'); document.body.appendChild(tipEl); }
@@ -21,7 +21,7 @@
       const W = Math.max(260, el.clientWidth), H = o.h || 200, m = { l: 40, r: 22, t: 20, b: 26 };
       const n = o.labels.length;
       const all = o.values.filter(v => v != null).concat((o.band || []).filter(Boolean).flatMap(b => [b.lo, b.hi]));
-      if (!all.length) { el.innerHTML = '<p class="empty">Noch keine Einträge</p>'; return; }
+      if (!all.length) { el.innerHTML = '<p class="empty">' + T('Noch keine Einträge') + '</p>'; return; }
       let lo = Math.min(...all), hi = Math.max(...all);
       const span = Math.max(hi - lo, o.minSpan || 4), mid = (lo + hi) / 2;
       lo = mid - span * 0.62; hi = mid + span * 0.62;

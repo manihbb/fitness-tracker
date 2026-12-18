@@ -1,0 +1,15 @@
+{
+  "appId": "io.github.manihbb.fitnesstracker",
+  "appName": "Fitness-Tracker",
+  "webDir": "www",
+  "backgroundColor": "#060608",
+  "android": {
+    "backgroundColor": "#060608"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
