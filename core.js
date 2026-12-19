@@ -36,6 +36,7 @@
   const BODYWEIGHT = ['beinheben']; // Fortschritt über Wiederholungen, Gewicht = optionales Zusatzgewicht
   /* Planänderungen mit Stichtag: gelten ab der genannten Woche, frühere Wochen behalten den alten Plan */
   const CHANGES = {
+    3: [{ from: 4, name: 'Schultern + Bauch', items: ['butterfly', 'seitheben', 'butterfly-reverse', 'crunches', 'beinheben'] }],
     4: [{ from: 4, name: 'Rücken + Schultern', items: ['latziehen', 'rudern', 'butterfly-reverse', 'seitheben', 'schulterdruecken', 'beinheben'] }]
   };
   const variantsOf = ex => VARIANTS[ex.id] || ['m', 'h'];
@@ -86,16 +87,29 @@
     });
     const used = new Set(days.flatMap(d => d.items));
     const exercises = CATALOG.filter(([id]) => used.has(id)).map(([id, name, type]) => ({ id, name: T(name), type, note: NOTES[id] ? T(NOTES[id]) : '', log: {} }));
-    return { v: 7, start: ymd(mon), days, exercises, body: {}, updatedAt: Date.now() };
+    return { v: 8, start: ymd(mon), days, exercises, body: {}, updatedAt: Date.now() };
   }
 
-  /* Ab Woche 4 (21.12.2026): Tag 4 = Rücken + Schultern mit Beinheben hängend. Woche 1–3 bleibt wie trainiert. */
+  /* Ab Woche 4 (21.12.2026): Tag 3 = Schultern + Bauch (kein Beintag mehr), Tag 4 = Rücken + Schultern mit Beinheben hängend.
+     Woche 1–3 bleibt wie trainiert. Fehlende Änderungen werden ergänzt, vorhandene nicht doppelt.
+     Leere App (fresh): neue Änderungen gelten ab der nächsten Woche, Namen in der eingestellten Sprache. */
   function changeFix(s) {
+    const fresh = APP.fresh, need = new Set(Object.values(CHANGES).flat().flatMap(c => c.items));
     CATALOG.forEach(([id, name, type]) => {
-      if (!s.exercises.some(e => e.id === id)) s.exercises.push({ id, name, type, note: NOTES[id] || '', log: {} });
+      if (s.exercises.some(e => e.id === id) || (fresh && !need.has(id))) return;
+      s.exercises.push({ id, name: fresh ? T(name) : name, type, note: NOTES[id] ? (fresh ? T(NOTES[id]) : NOTES[id]) : '', log: {} });
     });
-    s.days.forEach(d => { if (CHANGES[d.day] && !(d.changes || []).length) d.changes = CHANGES[d.day].map(c => ({ from: c.from, name: c.name, items: c.items.slice() })); });
-    s.v = 7;
+    const [y, m, dd] = s.start.split('-').map(Number), now = new Date(); now.setHours(0, 0, 0, 0);
+    const nextWeek = Math.floor((now - new Date(y, m - 1, dd)) / (7 * DAY_MS)) + 2;
+    const same = (a, b) => a.join() === b.join();
+    s.days.forEach(d => (CHANGES[d.day] || []).forEach(c => {
+      d.changes = d.changes || [];
+      if (d.changes.some(x => same(x.items, c.items))) return; // schon eingetragen
+      if (!d.changes.length && same(d.items, c.items)) return; // leere App startet schon mit dem neuen Plan
+      d.changes.push({ from: fresh ? nextWeek : c.from, name: fresh ? T(c.name) : c.name, items: c.items.slice() });
+      d.changes.sort((a, b) => a.from - b.from);
+    }));
+    s.v = 8;
     return s;
   }
 
@@ -152,8 +166,8 @@
 
   /* Alte Version (ein Verlauf pro Tag) → neue (ein Verlauf pro Übung) */
   function migrate(old) {
-    if (old.v === 7) return old;
-    if (old.v === 6) return changeFix(old);
+    if (old.v === 8) return old;
+    if (old.v === 7 || old.v === 6) return changeFix(old);
     if (old.v === 5) return changeFix(eqFix(old));
     if (old.v === 4) return changeFix(eqFix(planFix(old)));
     if (old.v === 3) return changeFix(eqFix(planFix(dateFix(old))));
@@ -195,7 +209,7 @@
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { const s = JSON.parse(raw); const v = s.v; state = migrate(s); if (v !== 7) persist(); return; }
+      if (raw) { const s = JSON.parse(raw); const v = s.v; state = migrate(s); if (v !== 8) persist(); return; }
     } catch (e) { /* privat-Modus o. ä. */ }
     state = seed(); persist();
   }

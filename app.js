@@ -23,6 +23,7 @@
   const themeBtn = '';
   const weekLabels = n => Array.from({ length: n }, (_, i) => T('W') + (i + 1));
   const days = list => list.join(' + ');
+  const dayTxt = e => { const d = E.daysOf(e); return d.length ? T('Tag {0}', days(d)) : T('nicht mehr im Plan'); };
 
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2200); }
 
@@ -120,7 +121,7 @@
     ${heatmap()}
     <div class="grid two">
       <section class="card">
-        <div class="ex-top"><h2>${T('Verlauf')}</h2><select id="exsel" aria-label="${T('Übung wählen')}">${E.state.exercises.map(e => `<option value="${e.id}" ${e.id === ex.id ? 'selected' : ''}>${esc(e.name)} (${T('Tag {0}', days(E.daysOf(e)))})</option>`).join('')}</select></div>
+        <div class="ex-top"><h2>${T('Verlauf')}</h2><select id="exsel" aria-label="${T('Übung wählen')}">${E.state.exercises.map(e => `<option value="${e.id}" ${e.id === ex.id ? 'selected' : ''}>${esc(e.name)} (${dayTxt(e)})</option>`).join('')}</select></div>
         ${eqSeg(ex, ceq, 'data-ceqid')}
         <p class="small muted" style="margin:8px 0 0">${E.isBW(ex) ? T('Wiederholungen pro Woche (bester Satz)') : E.eqLabel(ex, ceq) + ': ' + T('geschätztes Maximalgewicht für 1 Wdh. (kg), bester Satz der Woche')}${E.daysOf(ex).length > 1 ? ' ' + T('aus Tag {0}', E.daysOf(ex).join(' ' + T('und') + ' ')) : ''}</p>
         <div class="chartbox" id="exchart"></div>
@@ -130,7 +131,7 @@
       </section>
       <div class="grid">
         <section class="card"><h2>${T('Alle Übungen')}</h2><p class="small muted" style="margin:6px 0 4px">${T('Veränderung zum vorherigen Eintrag')}</p>
-          <div class="list">${E.state.exercises.map(e => { const c = E.change(e), ss = E.sessions(e), l = ss[ss.length - 1]; return `<button class="li" data-id="${e.id}"><span class="n">${esc(e.name)}<small>${T('Tag {0}', days(E.daysOf(e)))} · ${l ? E.eqLabel(e, l.eq) + ' ' + E.fmtSet(l.set) + ' (' + E.dShort(E.atDate(l.set)) + ')' : T('noch leer')}</small></span>${C.spark(weekly(e))}<span class="pct ${c == null ? 'na' : c >= 0 ? 'pos' : 'neg'}">${c == null ? '–' : (c >= 0 ? '+' : '') + E.fmt(c, 0) + ' %'}</span></button>`; }).join('')}</div>
+          <div class="list">${E.state.exercises.map(e => { const c = E.change(e), ss = E.sessions(e), l = ss[ss.length - 1]; return `<button class="li" data-id="${e.id}"><span class="n">${esc(e.name)}<small>${dayTxt(e)} · ${l ? E.eqLabel(e, l.eq) + ' ' + E.fmtSet(l.set) + ' (' + E.dShort(E.atDate(l.set)) + ')' : T('noch leer')}</small></span>${C.spark(weekly(e))}<span class="pct ${c == null ? 'na' : c >= 0 ? 'pos' : 'neg'}">${c == null ? '–' : (c >= 0 ? '+' : '') + E.fmt(c, 0) + ' %'}</span></button>`; }).join('')}</div>
         </section>
       </div>
     </div>`;

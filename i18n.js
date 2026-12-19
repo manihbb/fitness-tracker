@@ -13,7 +13,7 @@
     'Dips': 'Dips', 'Scottcurls': 'Preacher Curls', 'Beinheben hängend': 'Hanging Leg Raises',
     // Trainingstage
     'Push': 'Push', 'Pull': 'Pull', 'Beine': 'Legs', 'Oberkörper': 'Upper Body',
-    'Brust + Arme': 'Chest + Arms', 'Rücken + Schultern': 'Back + Shoulders',
+    'Brust + Arme': 'Chest + Arms', 'Schultern + Bauch': 'Shoulders + Abs', 'Rücken + Schultern': 'Back + Shoulders',
     // Hinweise und Varianten
     'Dip-Maschine: Gewicht = Last.': 'Dip machine: weight = load.',
     'Maschine: Gewicht pro Seite.': 'Machine: weight per side.',
@@ -52,7 +52,7 @@
     'Verlauf': 'History', 'Übung wählen': 'Choose exercise', 'Wiederholungen pro Woche (bester Satz)': 'Reps per week (best set)',
     'geschätztes Maximalgewicht für 1 Wdh. (kg), bester Satz der Woche': 'estimated 1-rep max (kg), best set of the week',
     'aus Tag {0}': 'from day {0}', 'Bester Satz': 'Best set', 'Max.': 'Max', 'Noch keine Einträge': 'No entries yet',
-    'Alle Übungen': 'All exercises', 'Veränderung zum vorherigen Eintrag': 'Change from previous entry', 'noch leer': 'empty',
+    'Alle Übungen': 'All exercises', 'Veränderung zum vorherigen Eintrag': 'Change from previous entry', 'noch leer': 'empty', 'nicht mehr im Plan': 'no longer in plan',
     'kg max.': 'kg max', '{0} Übung': '{0} exercise', '{0} Übungen': '{0} exercises', 'kein Training': 'no workout',
     'Trainingskalender': 'Workout calendar', '{0} Trainings · diese Woche {1}': '{0} workouts · this week {1}', '{0} Training · diese Woche {1}': '{0} workout · this week {1}',
     'Trainingskalender: {0} Trainingstage': 'Workout calendar: {0} workout days',

@@ -9,7 +9,7 @@ Installierbare Web-App (PWA) zum Tracken von Krafttraining – gebaut für das i
 
 ## Funktionen
 
-- **Trainingsplan mit 5 Tagen** – Push, Pull, Beine, Rücken + Schultern, Brust + Arme. Planänderungen gelten ab einer bestimmten Woche, ältere Wochen bleiben unverändert.
+- **Trainingsplan mit 5 Tagen** – Push, Pull, Schultern + Bauch, Rücken + Schultern, Brust + Arme. Planänderungen gelten ab einer bestimmten Woche, ältere Wochen bleiben unverändert.
 - **Steigerungslogik** – zeigt pro Übung „Letztes Mal“ und was als Nächstes dran ist. Ist die obere Wiederholungsgrenze erreicht, meldet die App „Gewicht erhöhen“.
 - **Ein Verlauf pro Übung** – auch wenn sie an mehreren Tagen im Plan steht. Hantel, Maschine und Körpergewicht werden getrennt geführt.
 - **Muskel-Figur** – kleine Vorder- und Rückansicht bei jeder Übung, Haupt- und Hilfsmuskeln farbig markiert.

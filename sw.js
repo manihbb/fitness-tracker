@@ -1,5 +1,5 @@
 ﻿/* Eisen – Offline-Cache. Bei Änderungen an App-Dateien VERSION erhöhen. */
-const VERSION = 'eisen-v21';
+const VERSION = 'eisen-v22';
 const FILES = ['./', './index.html', './styles.css', './config.js', './i18n.js', './core.js', './charts.js', './muscles.js', './app.js', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
