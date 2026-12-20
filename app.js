@@ -1,6 +1,6 @@
 /* Eisen – Oberfläche. Alle Texte laufen über T() (i18n.js), Datumsformate über LOCALE. */
 (function () {
-  const E = Eisen, C = Charts, P = !APP.fresh; // P = persönliche Version (Ziele, Supabase-Hinweis)
+  const E = Eisen, C = Charts, P = () => E.isOwn(); // persönliche Daten des Besitzers: Ziele, Supabase-Hinweis
   const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const VIEWS = ['training', 'fortschritt', 'koerper', 'plan'];
@@ -187,20 +187,20 @@
     const waists = Array.from({ length: n }, (_, i) => B[i + 1] && B[i + 1].waist ? B[i + 1].waist : null);
     const fw = S.kgFirstWeek;
     // Zielkorridor (+0,25–0,5 kg/Woche) nur in der persönlichen Version
-    const band = P ? kgs.map((_, i) => fw && i + 1 >= fw ? { lo: S.kgFirst + 0.25 * (i + 1 - fw), hi: S.kgFirst + 0.5 * (i + 1 - fw) } : null) : null;
+    const band = P() ? kgs.map((_, i) => fw && i + 1 >= fw ? { lo: S.kgFirst + 0.25 * (i + 1 - fw), hi: S.kgFirst + 0.5 * (i + 1 - fw) } : null) : null;
     const labels = Array.from({ length: n }, (_, i) => E.dShort(E.bodyDate(i + 1)));
     const perWeek = S.kgWeek && fw && S.kgWeek > fw ? (S.kgNow - S.kgFirst) / (S.kgWeek - fw) : null;
     const waistDue = (bw - 1) % 2 === 0, photoDue = (bw - 1) % 4 === 0;
     $('#main').innerHTML = `
-    <div class="head"><div><div class="eyebrow">${P ? T('Ziel: +0,25–0,5 kg pro Woche') : T('Wöchentlicher Check-in')}</div><h1>${T('Kör')}<em>${T('per')}</em></h1></div>${themeBtn}</div>
+    <div class="head"><div><div class="eyebrow">${P() ? T('Ziel: +0,25–0,5 kg pro Woche') : T('Wöchentlicher Check-in')}</div><h1>${T('Kör')}<em>${T('per')}</em></h1></div>${themeBtn}</div>
     <div class="stats">
       <div class="card stat"><div class="eyebrow">${T('Aktuell')}</div><div class="num accent">${E.fmt(S.kgNow, 1)} kg</div><div class="sub">${S.kgWeek ? E.dShort(E.bodyDate(S.kgWeek)) + ', ' : ''}${T('morgens nüchtern')}</div></div>
-      <div class="card stat"><div class="eyebrow">${T('Pro Woche')}</div><div class="num">${perWeek == null ? '–' : (perWeek >= 0 ? '+' : '') + E.fmt(perWeek, 2)}</div><div class="sub">${P ? T('kg im Schnitt seit Start (Ziel 0,25–0,5)') : T('kg im Schnitt seit Start')}</div></div>
+      <div class="card stat"><div class="eyebrow">${T('Pro Woche')}</div><div class="num">${perWeek == null ? '–' : (perWeek >= 0 ? '+' : '') + E.fmt(perWeek, 2)}</div><div class="sub">${P() ? T('kg im Schnitt seit Start (Ziel 0,25–0,5)') : T('kg im Schnitt seit Start')}</div></div>
       <div class="card stat"><div class="eyebrow">${T('Bauchumfang')}</div><div class="num">${S.waistNow ? E.fmt(S.waistNow, 1) + ' cm' : '–'}</div><div class="sub">${T('alle 2 Wochen messen')}</div></div>
     </div>
     <div class="grid two">
-      <section class="card"><h2>${T('Gewicht')}</h2>${P ? `<p class="small muted" style="margin:6px 0 0">${T('Grüner Bereich = Zielkorridor für sauberen Aufbau')}</p>` : ''}<div class="chartbox" id="kgchart"></div>
-        ${P && perWeek != null && perWeek > 0.5 ? `<p class="small muted">${T('Gerade über dem Ziel. Am Anfang ist das oft Wasser durch Kreatin und mehr Essen. Entscheidend ist der Trend über 2–3 Wochen.')}</p>` : ''}</section>
+      <section class="card"><h2>${T('Gewicht')}</h2>${P() ? `<p class="small muted" style="margin:6px 0 0">${T('Grüner Bereich = Zielkorridor für sauberen Aufbau')}</p>` : ''}<div class="chartbox" id="kgchart"></div>
+        ${P() && perWeek != null && perWeek > 0.5 ? `<p class="small muted">${T('Gerade über dem Ziel. Am Anfang ist das oft Wasser durch Kreatin und mehr Essen. Entscheidend ist der Trend über 2–3 Wochen.')}</p>` : ''}</section>
       <section class="card"><h2>${T('Eintragen')}</h2>
         <div class="weekbar" style="margin-top:10px">
           <button class="iconbtn" data-act="bprev" aria-label="${T('Vorherige Woche')}" ${bw <= 1 ? 'disabled' : ''}>${ico.left}</button>
@@ -235,18 +235,18 @@
     <div class="head"><div><div class="eyebrow">${T('5 Tage pro Woche')}</div><h1>${T('Dein')} <em>${T('Plan')}</em></h1></div>${themeBtn}</div>
     <section class="card" style="margin-bottom:12px"><h2>${T('Wochenrhythmus')}</h2>
       <div class="rhythm">${WD.map((d, i) => `<div class="${map[i] ? 'on' : ''}">${d}<b>${map[i] ? T('T') + map[i] : '–'}</b></div>`).join('')}</div></section>
-    ${E.upcomingChanges().map(c => `<section class="card upcoming" style="margin-bottom:12px"><div class="eyebrow" style="color:var(--accent)">${T('Neu ab Woche {0}', c.from)} · ${WD[0]} ${E.dShort(E.weekStart(c.from))}</div><h3 style="margin-top:6px">${T('Tag {0}', c.day)} · ${esc(c.name)} <span class="small muted" style="text-transform:none">${T('statt {0}', esc(E.dayName(c.day)))}</span></h3><ul class="plan-list">${c.items.map(E.exById).filter(Boolean).map(li).join('')}</ul></section>`).join('')}
+    ${E.upcomingChanges().map(c => `<section class="card upcoming" style="margin-bottom:12px"><div class="eyebrow" style="color:var(--accent)">${T('Neu ab Woche {0}', c.from)} · ${WD[0]} ${E.dShort(E.weekStart(c.from))}</div><h3 style="margin-top:6px">${T('Tag {0}', c.day)} · ${esc(c.name)} <span class="small muted" style="text-transform:none">${T('statt {0}', esc(T(c.oldName)))}</span></h3><ul class="plan-list">${c.items.map(E.exById).filter(Boolean).map(li).join('')}</ul></section>`).join('')}
     <div class="grid three plan">${E.state.days.map(d => `<section class="card"><h3>${T('Tag {0}', d.day)} · ${esc(E.dayName(d.day))}</h3><ul class="plan-list">${E.dayItems(d.day).map(li).join('')}</ul></section>`).join('')}
       <section class="card"><h3>${T('Steigerung')}</h3><p class="small" style="margin:0">${T('2–3 Sätze, 1–2 Wdh. im Tank. Grundübungen 6–10 Wdh., kleine 8–12. Wenn die Obergrenze in den ersten 2 Sätzen sauber klappt, zeigt die App „Gewicht erhöhen“. Wie viel, entscheidest du. Immer dieselbe Maschine nutzen.')}</p></section>
     </div>
     <section class="card" style="margin-top:12px"><h2>${T('Deine Daten')}</h2>
-      <p class="small muted" style="margin:6px 0 0">${T('Gespeichert auf diesem Gerät')} · ${T('zuletzt geändert')} ${upd.toLocaleDateString(LOCALE)} ${upd.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}${P ? '<br>Sync zwischen iPhone und Desktop: kommt mit Supabase.' : ''}</p>
+      <p class="small muted" style="margin:6px 0 0">${T('Gespeichert auf diesem Gerät')} · ${T('zuletzt geändert')} ${upd.toLocaleDateString(LOCALE)} ${upd.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}${P() ? '<br>Sync zwischen iPhone und Desktop: kommt mit Supabase.' : ''}</p>
       <div class="actions">
         <button class="btn ghost" data-act="export">${T('Backup speichern')}</button>
         <button class="btn ghost" data-act="import">${T('Backup laden')}</button>
       </div>
-      <div class="actions"><button class="btn danger" data-act="reset">${T('Alles auf Startdaten zurücksetzen')}</button></div>
-      <p class="small muted" id="resetconfirm" hidden>${T('Nochmal tippen zum Bestätigen. Alle Einträge auf diesem Gerät werden ersetzt.')}</p>
+      <div class="actions"><button class="btn danger" data-act="reset">${T('Alle Daten löschen')}</button></div>
+      <p class="small muted" id="resetconfirm" hidden>${T('Nochmal tippen zum Bestätigen. Alle Einträge auf diesem Gerät werden gelöscht.')}</p>
     </section>`;
   }
 
@@ -296,8 +296,8 @@
     if (a === 'import') $('#importfile').click();
     if (a === 'hint') { try { localStorage.setItem('eisen-hint', '1'); } catch (er) {} render(); }
     if (a === 'reset') {
-      if (!resetArmed) { resetArmed = true; $('#resetconfirm').hidden = false; b.textContent = T('Ja, zurücksetzen'); return; }
-      resetArmed = false; E.replace(E.seed()); toast(T('Auf Startdaten zurückgesetzt')); render();
+      if (!resetArmed) { resetArmed = true; $('#resetconfirm').hidden = false; b.textContent = T('Ja, alles löschen'); return; }
+      resetArmed = false; E.replace(E.seed()); toast(T('Alle Daten gelöscht')); render();
     }
   });
   $$('.tab').forEach(t => t.onclick = () => go(t.dataset.v));

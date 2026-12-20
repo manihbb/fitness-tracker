@@ -34,67 +34,46 @@
   // Varianten je Übung (Standard: Maschine + Hantel). Crunches: zwei verschiedene Maschinen. Beinheben: Körpergewicht.
   const VARIANTS = { crunches: ['m', 'm2'], beinheben: ['b'] };
   const BODYWEIGHT = ['beinheben']; // Fortschritt über Wiederholungen, Gewicht = optionales Zusatzgewicht
-  /* Planänderungen mit Stichtag: gelten ab der genannten Woche, frühere Wochen behalten den alten Plan */
+  /* Planänderungen mit Stichtag: gelten ab Woche "from", mit "to" nur bis zu dieser Woche.
+     own = nur für die eigenen Daten des Besitzers (Start 30.11.2026), nicht für neue Nutzer und die Android-App. */
+  const SB = ['butterfly', 'seitheben', 'butterfly-reverse', 'crunches', 'beinheben'];
   const CHANGES = {
-    3: [{ from: 4, name: 'Schultern + Bauch', items: ['butterfly', 'seitheben', 'butterfly-reverse', 'crunches', 'beinheben'] }],
-    4: [{ from: 4, name: 'Rücken + Schultern', items: ['latziehen', 'rudern', 'butterfly-reverse', 'seitheben', 'schulterdruecken', 'beinheben'] }]
+    3: [{ from: 3, to: 3, own: true, name: 'Oberkörper', items: ['butterfly', 'seitheben', 'rudern', 'bizepscurls', 'trizepsdruecken', 'crunches'] },
+      { from: 4, name: 'Schultern + Bauch', items: SB }],
+    4: [{ from: 3, to: 3, own: true, name: 'Brust + Arme', items: ['dips', 'schraege-brustpresse', 'scottcurls', 'hammercurls', 'trizeps-ueber-kopf'] },
+      { from: 4, name: 'Rücken + Schultern', items: ['latziehen', 'rudern', 'butterfly-reverse', 'seitheben', 'schulterdruecken', 'beinheben'] }],
+    5: [{ from: 3, to: 3, own: true, name: 'Schultern + Bauch', items: SB }]
   };
+  /* Woche 3 (nur Besitzer): Beintag fällt weg, Einträge rücken nach vorne: Tag 4 → Tag 3, Tag 5 → Tag 4 */
+  const MOVES = { 3: { drop: 3, move: [[4, 3], [5, 4]] } };
+  const OWNER_START = '2026-11-30';
+  const isOwn = s => s.start === OWNER_START;
+  const VERSION = 9;
+  const RESET = 1; // Android-App: Daten einmalig zurücksetzen, wenn der gespeicherte Stand älter ist
   const variantsOf = ex => VARIANTS[ex.id] || ['m', 'h'];
   const eqLabel = (ex, eq) => T((ex && VARIANTS[ex.id] && eq === 'm') ? 'Maschine 1' : EQ[eq] || eq);
-  // Frühere Hantel-Werte, die vorher aus dem Verlauf genommen wurden
-  const HANTEL_SEED = {
-    'seitheben': { '1-1': { w: 10, r: 8, at: '2026-12-01' }, '1-4': { w: 12.5, r: 8, at: '2026-12-05' }, '2-1': { w: 12.5, r: 8, at: '2026-12-07' } },
-    'schraege-brustpresse': { '1-1': { w: 40, r: 8, at: '2026-12-01' } }
-  };
+  /* ---------- Startdaten: nur der Trainingsplan, keine Einträge ---------- */
+  function seed() { return freshSeed(); }
 
-  /* ---------- Startdaten (aus der bisherigen Tabelle, Stand 13.12.2026) ---------- */
-  function seed() {
-    if (APP.fresh) return freshSeed();
-    // [Woche, Tag, Übung, Satz]
-    const L = [
-      [1, 1, 'brustpresse', '45x8'], [2, 1, 'brustpresse', '50x8'],
-      [2, 1, 'schraege-brustpresse', '30x8'],
-      [1, 1, 'schulterdruecken', '25x4'], [2, 1, 'schulterdruecken', '27,5x7'],
-      [2, 4, 'seitheben', '40x8'], // Maschine
-      [1, 1, 'trizepsdruecken', '16,25x5'], [2, 1, 'trizepsdruecken', '18,75x7'], [1, 4, 'trizepsdruecken', '18,75x7'], [2, 4, 'trizepsdruecken', '21,25x10'],
-      [1, 1, 'trizeps-ueber-kopf', '13,75x4'], [2, 1, 'trizeps-ueber-kopf', '13,75x6'],
-      [1, 2, 'latziehen', '60x8'], [2, 2, 'latziehen', '65x7'],
-      [1, 2, 'rudern', '50x8'], [2, 2, 'rudern', '60x8'], [1, 4, 'rudern', '50x8'], [2, 4, 'rudern', '65x10'],
-      [1, 2, 'butterfly-reverse', '15x7'], [2, 2, 'butterfly-reverse', '15x8'],
-      [1, 2, 'rueckenstrecker', '10x8'], [2, 2, 'rueckenstrecker', '10x12'],
-      [1, 2, 'bizepscurls', '13,75x8'], [2, 2, 'bizepscurls', '21,25x7'], [1, 4, 'bizepscurls', '18,75x7'], [2, 4, 'bizepscurls', '21,25x9'],
-      [1, 2, 'hammercurls', '13,75x7'], [2, 2, 'hammercurls', '13,75x10'],
-      [2, 3, 'beinpresse', '70x10'], [2, 3, 'beinstrecker', '50x10'], [2, 3, 'beinbeuger', '30x10'],
-      [2, 3, 'crunches', '55x8'], [2, 5, 'crunches', '55x8'],
-      [1, 4, 'butterfly', '17,5x9'], [2, 4, 'butterfly', '17,5x9']
-    ];
-    const exercises = CATALOG.map(([id, name, type]) => ({ id, name, type, note: NOTES[id] || '', log: {} }));
-    L.forEach(([w, d, id, s]) => { exercises.find(e => e.id === id).log[w + '-' + d] = parseSet(s); });
-    return changeFix(eqFix(planFix(dateFix({
-      v: 3, start: '2026-11-30', // Montag von Woche 1
-      days: DAYS.map(([day, name, items]) => ({ day, name, items: items.slice() })),
-      exercises, body: {}, updatedAt: Date.now() // Körperwerte trägt jeder selbst ein (nicht im öffentlichen Code)
-    }))));
-  }
-
-  /* Leere App (Android-Build): keine Einträge, aktueller Plan ohne Stichtag-Änderungen,
+  /* Neue App: keine Einträge, aktueller Plan ohne Stichtag-Änderungen,
      Woche 1 = Woche der ersten Nutzung. Namen in der eingestellten Sprache. */
   function freshSeed() {
     const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
     const days = DAYS.map(([day, name, items]) => {
-      const c = (CHANGES[day] || []).slice(-1)[0];
+      const c = (CHANGES[day] || []).filter(x => !x.own && x.to == null).slice(-1)[0];
       return c ? { day, name: T(c.name), items: c.items.slice() } : { day, name: T(name), items: items.slice() };
     });
     const used = new Set(days.flatMap(d => d.items));
     const exercises = CATALOG.filter(([id]) => used.has(id)).map(([id, name, type]) => ({ id, name: T(name), type, note: NOTES[id] ? T(NOTES[id]) : '', log: {} }));
-    return { v: 8, start: ymd(mon), days, exercises, body: {}, updatedAt: Date.now() };
+    return { v: VERSION, reset: RESET, start: ymd(mon), days, exercises, body: {}, updatedAt: Date.now() };
   }
 
   /* Ab Woche 4 (21.12.2026): Tag 3 = Schultern + Bauch (kein Beintag mehr), Tag 4 = Rücken + Schultern mit Beinheben hängend.
      Woche 1–3 bleibt wie trainiert. Fehlende Änderungen werden ergänzt, vorhandene nicht doppelt.
-     Leere App (fresh): neue Änderungen gelten ab der nächsten Woche, Namen in der eingestellten Sprache. */
+     Andere Nutzer: neue Änderungen gelten ab ihrer nächsten Woche, Namen in der eingestellten Sprache. */
   function changeFix(s) {
-    const fresh = APP.fresh, need = new Set(Object.values(CHANGES).flat().flatMap(c => c.items));
+    const fresh = !isOwn(s), list = d => (CHANGES[d] || []).filter(c => !fresh || !c.own);
+    const need = new Set(Object.keys(CHANGES).flatMap(d => list(d)).flatMap(c => c.items));
     CATALOG.forEach(([id, name, type]) => {
       if (s.exercises.some(e => e.id === id) || (fresh && !need.has(id))) return;
       s.exercises.push({ id, name: fresh ? T(name) : name, type, note: NOTES[id] ? (fresh ? T(NOTES[id]) : NOTES[id]) : '', log: {} });
@@ -102,25 +81,44 @@
     const [y, m, dd] = s.start.split('-').map(Number), now = new Date(); now.setHours(0, 0, 0, 0);
     const nextWeek = Math.floor((now - new Date(y, m - 1, dd)) / (7 * DAY_MS)) + 2;
     const same = (a, b) => a.join() === b.join();
-    s.days.forEach(d => (CHANGES[d.day] || []).forEach(c => {
+    s.days.forEach(d => list(d.day).forEach(c => {
       d.changes = d.changes || [];
-      if (d.changes.some(x => same(x.items, c.items))) return; // schon eingetragen
-      if (!d.changes.length && same(d.items, c.items)) return; // leere App startet schon mit dem neuen Plan
-      d.changes.push({ from: fresh ? nextWeek : c.from, name: fresh ? T(c.name) : c.name, items: c.items.slice() });
+      if (d.changes.some(x => same(x.items, c.items) && (fresh || x.from === c.from))) return; // schon eingetragen
+      if (!d.changes.length && same(d.items, c.items)) return; // neue App startet schon mit dem neuen Plan
+      const ch = { from: fresh ? nextWeek : c.from, name: fresh ? T(c.name) : c.name, items: c.items.slice() };
+      if (c.to != null) ch.to = c.to;
+      d.changes.push(ch);
       d.changes.sort((a, b) => a.from - b.from);
     }));
     s.v = 8;
     return s;
   }
 
+  /* Woche 3 (nur Besitzer, einmalig): Beintag-Einträge löschen, Tag 4/5 nach Tag 3/4 verschieben */
+  function weekFix(s) {
+    if (isOwn(s) && !s.moved) {
+      Object.keys(MOVES).forEach(w => {
+        const { drop, move } = MOVES[w];
+        s.exercises.forEach(ex => {
+          Object.keys(ex.log).filter(k => k.startsWith(w + '-' + drop + '-')).forEach(k => delete ex.log[k]);
+          move.forEach(([a, b]) => Object.keys(ex.log).filter(k => k.startsWith(w + '-' + a + '-')).forEach(k => {
+            ex.log[w + '-' + b + '-' + k.split('-')[2]] = ex.log[k]; delete ex.log[k];
+          }));
+        });
+      });
+      s.moved = true;
+    }
+    s.v = VERSION;
+    return s;
+  }
+  const finish = s => weekFix(changeFix(s));
+
   /* Ab 18.12.2026: jeder Eintrag ist Hantel oder Maschine. Bisherige Einträge = Maschine.
-     Frühere Hantel-Werte kommen als eigener Hantel-Verlauf zurück. Tag 4 bekommt Crunches am Ende. */
+     Tag 4 bekommt Crunches am Ende. */
   function eqFix(s) {
     s.exercises.forEach(ex => {
       const log = {};
       Object.keys(ex.log).forEach(k => { log[k.split('-').length === 3 ? k : k + '-m'] = ex.log[k]; });
-      const h = HANTEL_SEED[ex.id];
-      if (h) Object.keys(h).forEach(k => { if (!log[k + '-h']) log[k + '-h'] = Object.assign({}, h[k]); });
       ex.log = log;
       ex.note = NOTES[ex.id] || '';
     });
@@ -144,21 +142,18 @@
     return s;
   }
 
-  /* Echte Trainingstage von Woche 1–2 (vom Nutzer genannt) */
-  const SEED_DATES = { '1-1': '2026-12-01', '1-2': '2026-12-03', '1-4': '2026-12-05',
-    '2-1': '2026-12-07', '2-2': '2026-12-09', '2-3': '2026-12-10', '2-4': '2026-12-12', '2-5': '2026-12-12' };
   const DAY_OFFSET = { 1: 0, 2: 1, 3: 2, 4: 4, 5: 5 }; // Mo Di Mi | Fr Sa
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const localISO = d => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   function planDate(start, w, d) { const [y, m, dd] = start.split('-').map(Number); return new Date(y, m - 1, dd + (w - 1) * 7 + DAY_OFFSET[d]); }
 
-  /* Jeder Eintrag bekommt ein Datum (at). Alte Einträge: bekannter Trainingstag, sonst Plan-Datum. */
+  /* Jeder Eintrag bekommt ein Datum (at). Alte Einträge ohne Datum: Plan-Datum. */
   function dateFix(s) {
     s.exercises.forEach(ex => Object.keys(ex.log).forEach(k => {
       const set = ex.log[k]; if (!set || set.at) return;
       const [w, d] = k.split('-').map(Number);
-      set.at = SEED_DATES[k] || ymd(planDate(s.start, w, d));
+      set.at = ymd(planDate(s.start, w, d));
     }));
     s.v = 4;
     return s;
@@ -166,12 +161,12 @@
 
   /* Alte Version (ein Verlauf pro Tag) → neue (ein Verlauf pro Übung) */
   function migrate(old) {
-    if (old.v === 8) return old;
-    if (old.v === 7 || old.v === 6) return changeFix(old);
-    if (old.v === 5) return changeFix(eqFix(old));
-    if (old.v === 4) return changeFix(eqFix(planFix(old)));
-    if (old.v === 3) return changeFix(eqFix(planFix(dateFix(old))));
-    if (old.v === 2) return changeFix(eqFix(planFix(dateFix(machineFix(old)))));
+    if (old.v === VERSION) return old;
+    if (old.v >= 6) return finish(old);
+    if (old.v === 5) return finish(eqFix(old));
+    if (old.v === 4) return finish(eqFix(planFix(old)));
+    if (old.v === 3) return finish(eqFix(planFix(dateFix(old))));
+    if (old.v === 2) return finish(eqFix(planFix(dateFix(machineFix(old)))));
     const next = seed();
     next.exercises.forEach(e => { e.log = {}; });
     next.body = old.body || next.body; next.start = old.start || next.start;
@@ -182,15 +177,14 @@
       Object.keys(o.entries || {}).forEach(w => { ex.log[w + '-' + o.day] = o.entries[w]; });
     });
     next.updatedAt = old.updatedAt || Date.now();
-    return changeFix(eqFix(planFix(dateFix(machineFix(next)))));
+    return finish(eqFix(planFix(dateFix(machineFix(next)))));
   }
 
-  /* Ab Woche 3 nur noch Maschine: alte Kurzhantel-Werte beim Seitheben entfernen, Maschinenwert 40×8 behalten */
+  /* Ab Woche 3 nur noch Maschine: alte Kurzhantel-Werte beim Seitheben entfernen */
   function machineFix(s) {
     const ex = s.exercises.find(e => e.id === 'seitheben');
     if (ex) {
       Object.keys(ex.log).forEach(k => { const [w] = k.split('-').map(Number); if (w <= 2 && ex.log[k] && ex.log[k].w < 20) delete ex.log[k]; });
-      if (!ex.log['2-4']) ex.log['2-4'] = { w: 40, r: 8 };
       ex.note = NOTES.seitheben;
     }
     s.v = 3;
@@ -209,7 +203,14 @@
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { const s = JSON.parse(raw); const v = s.v; state = migrate(s); if (v !== 8) persist(); return; }
+      if (raw) {
+        const s = JSON.parse(raw), v = s.v;
+        if (v !== VERSION) try { localStorage.setItem(KEY + '-backup-v' + v, raw); } catch (e) { /* voll */ } // Sicherung vor dem Umbau
+        state = migrate(s);
+        if (APP.native && (state.reset || 0) < RESET) state = seed(); // Android-App: einmalig neu starten
+        if (v !== VERSION || state.v !== v) persist();
+        return;
+      }
     } catch (e) { /* privat-Modus o. ä. */ }
     state = seed(); persist();
   }
@@ -232,7 +233,7 @@
   /* Plan eines Tages in Woche w (ohne w: neuester Plan, inkl. kommender Änderungen) */
   function dayPlan(d, w) {
     const day = state.days.find(x => x.day === d); let p = { name: day.name, items: day.items, from: 1 };
-    (day.changes || []).forEach(c => { if (w == null || w >= c.from) p = c; });
+    (day.changes || []).forEach(c => { if (w == null ? c.to == null : w >= c.from && (c.to == null || w <= c.to)) p = c; });
     return p;
   }
   const dayItems = (d, w = currentWeek()) => dayPlan(d, w).items.map(exById).filter(Boolean);
@@ -345,7 +346,7 @@
 
   load();
   window.Eisen = {
-    get state() { return state; }, save, replace, seed, migrate, onChange: f => listeners.push(f), sync: null,
+    get state() { return state; }, isOwn: () => isOwn(state), save, replace, seed, migrate, onChange: f => listeners.push(f), sync: null,
     weekOf, weekStart, bodyDate, dayDate, nextDay, currentWeek, maxWeek, today,
     exById, dayItems, dayName, dayPlan, daysOf, upcomingChanges, isBW, entry, entryAny, sessions, defaultEq, EQ, variantsOf, eqLabel, lastBefore, bestOfWeek, atDate, trainingDays, ymd, fmtAt,
     e1rm, range, suggestion, change, sessionsInWeek, dayDone, summary,

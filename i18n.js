@@ -76,11 +76,11 @@
     '2–3 Sätze, 1–2 Wdh. im Tank. Grundübungen 6–10 Wdh., kleine 8–12. Wenn die Obergrenze in den ersten 2 Sätzen sauber klappt, zeigt die App „Gewicht erhöhen“. Wie viel, entscheidest du. Immer dieselbe Maschine nutzen.':
       '2–3 sets, 1–2 reps in reserve. Compound lifts 6–10 reps, isolation 8–12. When you hit the top of the range cleanly in the first 2 sets, the app shows “Increase weight”. How much is up to you. Always use the same machine.',
     'Deine Daten': 'Your data', 'Gespeichert auf diesem Gerät': 'Stored on this device', 'zuletzt geändert': 'last changed',
-    'Backup speichern': 'Save backup', 'Backup laden': 'Load backup', 'Alles auf Startdaten zurücksetzen': 'Delete all data',
-    'Nochmal tippen zum Bestätigen. Alle Einträge auf diesem Gerät werden ersetzt.': 'Tap again to confirm. All entries on this device will be deleted.',
+    'Backup speichern': 'Save backup', 'Backup laden': 'Load backup', 'Alle Daten löschen': 'Delete all data',
+    'Nochmal tippen zum Bestätigen. Alle Einträge auf diesem Gerät werden gelöscht.': 'Tap again to confirm. All entries on this device will be deleted.',
     'Backup gespeichert': 'Backup saved', 'Backup fehlgeschlagen': 'Backup failed', 'Backup geladen': 'Backup loaded',
-    'Datei konnte nicht gelesen werden': 'Could not read the file', 'Ja, zurücksetzen': 'Yes, delete everything',
-    'Auf Startdaten zurückgesetzt': 'All data deleted', 'Hinweis ausblenden': 'Hide hint',
+    'Datei konnte nicht gelesen werden': 'Could not read the file', 'Ja, alles löschen': 'Yes, delete everything',
+    'Alle Daten gelöscht': 'All data deleted', 'Hinweis ausblenden': 'Hide hint',
     'Als App installieren: unten auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>.': 'Install as app: tap <b>Share</b> below, then <b>Add to Home Screen</b>.'
   };
   const dict = A.lang === 'en' ? EN : null;
