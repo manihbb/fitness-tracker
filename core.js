@@ -1,5 +1,5 @@
 /* Eisen – Datenmodell, Speicherung und Trainingslogik.
-   Jede Übung hat EINEN Verlauf, egal an welchem Tag sie im Plan steht (z. B. Seitheben an Tag 1 und Tag 4).
+   Jede Übung hat EINEN Verlauf, egal an welchem Tag sie im Plan steht (z. B. Seitheben an Tag 1 und Tag 5).
    Einträge sind pro Training gespeichert: log["<woche>-<tag>-<h|m>"] = { w, r, at }.
    Hantel (h) und Maschine (m) haben je einen eigenen Verlauf.
    Daten liegen lokal im Browser (localStorage). Sync kann später über Eisen.sync angeschlossen werden. */
@@ -36,19 +36,22 @@
   const BODYWEIGHT = ['beinheben']; // Fortschritt über Wiederholungen, Gewicht = optionales Zusatzgewicht
   /* Planänderungen mit Stichtag: gelten ab Woche "from", mit "to" nur bis zu dieser Woche.
      own = nur für die eigenen Daten des Besitzers (Start 30.11.2026), nicht für neue Nutzer und die Android-App. */
+  const BA = ['dips', 'schraege-brustpresse', 'scottcurls', 'hammercurls', 'trizeps-ueber-kopf'];
+  const RS = ['latziehen', 'rudern', 'butterfly-reverse', 'seitheben', 'schulterdruecken', 'beinheben'];
   const SB = ['butterfly', 'seitheben', 'butterfly-reverse', 'crunches', 'beinheben'];
   const CHANGES = {
     3: [{ from: 3, to: 3, own: true, name: 'Oberkörper', items: ['butterfly', 'seitheben', 'rudern', 'bizepscurls', 'trizepsdruecken', 'crunches'] },
       { from: 4, name: 'Schultern + Bauch', items: SB }],
-    4: [{ from: 3, to: 3, own: true, name: 'Brust + Arme', items: ['dips', 'schraege-brustpresse', 'scottcurls', 'hammercurls', 'trizeps-ueber-kopf'] },
-      { from: 4, name: 'Rücken + Schultern', items: ['latziehen', 'rudern', 'butterfly-reverse', 'seitheben', 'schulterdruecken', 'beinheben'] }],
-    5: [{ from: 3, to: 3, own: true, name: 'Schultern + Bauch', items: SB }]
+    4: [{ from: 3, to: 3, own: true, name: 'Brust + Arme', items: BA },
+      { from: 4, name: 'Brust + Arme', items: BA }],
+    5: [{ from: 3, to: 3, own: true, name: 'Schultern + Bauch', items: SB },
+      { from: 4, name: 'Rücken + Schultern', items: RS }]
   };
   /* Woche 3 (nur Besitzer): Beintag fällt weg, Einträge rücken nach vorne: Tag 4 → Tag 3, Tag 5 → Tag 4 */
   const MOVES = { 3: { drop: 3, move: [[4, 3], [5, 4]] } };
   const OWNER_START = '2026-11-30';
   const isOwn = s => s.start === OWNER_START;
-  const VERSION = 9;
+  const VERSION = 10;
   const RESET = 1; // Android-App: Daten einmalig zurücksetzen, wenn der gespeicherte Stand älter ist
   const variantsOf = ex => VARIANTS[ex.id] || ['m', 'h'];
   const eqLabel = (ex, eq) => T((ex && VARIANTS[ex.id] && eq === 'm') ? 'Maschine 1' : EQ[eq] || eq);
@@ -68,8 +71,8 @@
     return { v: VERSION, reset: RESET, start: ymd(mon), days, exercises, body: {}, updatedAt: Date.now() };
   }
 
-  /* Ab Woche 4 (21.12.2026): Tag 3 = Schultern + Bauch (kein Beintag mehr), Tag 4 = Rücken + Schultern mit Beinheben hängend.
-     Woche 1–3 bleibt wie trainiert. Fehlende Änderungen werden ergänzt, vorhandene nicht doppelt.
+  /* Ab Woche 4 (21.12.2026): Tag 3 = Schultern + Bauch (kein Beintag mehr), Tag 4 = Brust + Arme, Tag 5 = Rücken + Schultern.
+     Woche 1–3 bleibt wie trainiert. Fehlende Änderungen werden ergänzt, eine andere Änderung mit gleichem Stichtag wird ersetzt.
      Andere Nutzer: neue Änderungen gelten ab ihrer nächsten Woche, Namen in der eingestellten Sprache. */
   function changeFix(s) {
     const fresh = !isOwn(s), list = d => (CHANGES[d] || []).filter(c => !fresh || !c.own);
@@ -83,10 +86,11 @@
     const same = (a, b) => a.join() === b.join();
     s.days.forEach(d => list(d.day).forEach(c => {
       d.changes = d.changes || [];
-      if (d.changes.some(x => same(x.items, c.items) && (fresh || x.from === c.from))) return; // schon eingetragen
-      if (!d.changes.length && same(d.items, c.items)) return; // neue App startet schon mit dem neuen Plan
+      const latest = d.changes.filter(x => x.to == null).slice(-1)[0] || d;
+      if (fresh && same(latest.items, c.items)) return; // Plan ist schon aktuell
       const ch = { from: fresh ? nextWeek : c.from, name: fresh ? T(c.name) : c.name, items: c.items.slice() };
       if (c.to != null) ch.to = c.to;
+      d.changes = d.changes.filter(x => x.from !== ch.from || x.to !== ch.to);
       d.changes.push(ch);
       d.changes.sort((a, b) => a.from - b.from);
     }));
@@ -107,6 +111,16 @@
         });
       });
       s.moved = true;
+    }
+    // Woche 4 (nur Besitzer, einmalig): Tag 4 und 5 getauscht, schon gemachte Einträge wandern mit ihrem Training mit
+    if (isOwn(s) && !s.swapped) {
+      const swap = { 4: 5, 5: 4 };
+      s.exercises.forEach(ex => {
+        const log = {};
+        Object.keys(ex.log).forEach(k => { const [w, d, q] = k.split('-'); log[w === '4' && swap[d] ? [w, swap[d], q].join('-') : k] = ex.log[k]; });
+        ex.log = log;
+      });
+      s.swapped = true;
     }
     s.v = VERSION;
     return s;
