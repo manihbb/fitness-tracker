@@ -15,7 +15,7 @@
     'Push': 'Push', 'Pull': 'Pull', 'Beine': 'Legs', 'Oberkörper': 'Upper Body',
     'Brust + Arme': 'Chest + Arms', 'Schultern + Bauch': 'Shoulders + Abs', 'Rücken + Schultern': 'Back + Shoulders',
     // Hinweise und Varianten
-    'Dip-Maschine: Gewicht = Last.': 'Dip machine: weight = load.',
+    'Nur Zusatzgewicht eintragen, nicht dein Körpergewicht.': 'Enter added weight only, not your body weight.',
     'Maschine: Gewicht pro Seite.': 'Machine: weight per side.',
     'Maschine': 'Machine', 'Hantel': 'Dumbbell', 'Maschine 1': 'Machine 1', 'Maschine 2': 'Machine 2', 'Körpergewicht': 'Bodyweight',
     // Muskeln

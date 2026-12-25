@@ -109,8 +109,9 @@
     const ex = E.state.exercises.find(e => e.id === ui.exSel) || E.state.exercises[0];
     const ceq = ui.chartEq[ex.id] || E.defaultEq(ex);
     const best = Array.from({ length: n }, (_, i) => E.bestOfWeek(ex, i + 1, ceq));
-    const vals = best.map(b => b ? E.e1rm(b.set) : null);
-    const weekly = e => { const q = E.defaultEq(e); return Array.from({ length: n }, (_, i) => { const b = E.bestOfWeek(e, i + 1, q); return b ? E.e1rm(b.set) : null; }); };
+    const score = (e, set) => E.isBW(e) ? set.r : E.e1rm(set); // Körpergewicht: Wiederholungen zählen
+    const vals = best.map(b => b ? score(ex, b.set) : null);
+    const weekly = e => { const q = E.defaultEq(e); return Array.from({ length: n }, (_, i) => { const b = E.bestOfWeek(e, i + 1, q); return b ? score(e, b.set) : null; }); };
     $('#main').innerHTML = `
     <div class="head"><div><div class="eyebrow">${T('Stand {0}', E.today().toLocaleDateString(LOCALE))}</div><h1>${T('Dein')} <em>${T('Fortschritt')}</em></h1></div>${themeBtn}</div>
     <div class="stats">
@@ -127,7 +128,7 @@
         <div class="chartbox" id="exchart"></div>
         ${ex.note ? `<div class="note">${ico.warn}<span>${esc(ex.note)}</span></div>` : ''}
         <table style="margin-top:12px"><thead><tr><th>${T('Training')}</th><th>${T('Variante')}</th><th>${T('Bester Satz')}</th><th>${T('Max.')}</th></tr></thead>
-        <tbody>${E.sessions(ex).reverse().map(s => `<tr><td>${E.fmtAt(s.set)} · ${T('T')}${s.day}</td><td>${E.eqLabel(ex, s.eq)}</td><td>${E.fmtSet(s.set)}</td><td>${E.fmt(E.e1rm(s.set), 1)} kg</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${T('Noch keine Einträge')}</td></tr>`}</tbody></table>
+        <tbody>${E.sessions(ex).reverse().map(s => `<tr><td>${E.fmtAt(s.set)} · ${T('T')}${s.day}</td><td>${E.eqLabel(ex, s.eq)}</td><td>${E.fmtSet(s.set)}</td><td>${E.fmt(score(ex, s.set), 1)} ${E.isBW(ex) ? T('Wdh.') : 'kg'}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${T('Noch keine Einträge')}</td></tr>`}</tbody></table>
       </section>
       <div class="grid">
         <section class="card"><h2>${T('Alle Übungen')}</h2><p class="small muted" style="margin:6px 0 4px">${T('Veränderung zum vorherigen Eintrag')}</p>

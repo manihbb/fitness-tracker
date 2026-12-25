@@ -26,14 +26,14 @@
     [5, 'Brust + Arme', ['dips', 'schraege-brustpresse', 'scottcurls', 'hammercurls', 'trizeps-ueber-kopf']]
   ];
   const NOTES = {
-    'dips': 'Dip-Maschine: Gewicht = Last.',
+    'dips': 'Nur Zusatzgewicht eintragen, nicht dein Körpergewicht.',
     'schraege-brustpresse': 'Maschine: Gewicht pro Seite.'
   };
   /* Hantel und Maschine haben je einen eigenen Verlauf. Schlüssel im Log: "<woche>-<tag>-<h|m>" */
   const EQ = { m: 'Maschine', h: 'Hantel', m2: 'Maschine 2', b: 'Körpergewicht' };
-  // Varianten je Übung (Standard: Maschine + Hantel). Crunches: zwei verschiedene Maschinen. Beinheben: Körpergewicht.
-  const VARIANTS = { crunches: ['m', 'm2'], beinheben: ['b'] };
-  const BODYWEIGHT = ['beinheben']; // Fortschritt über Wiederholungen, Gewicht = optionales Zusatzgewicht
+  // Varianten je Übung (Standard: Maschine + Hantel). Crunches: zwei verschiedene Maschinen. Beinheben und Dips: Körpergewicht.
+  const VARIANTS = { crunches: ['m', 'm2'], beinheben: ['b'], dips: ['b'] };
+  const BODYWEIGHT = ['beinheben', 'dips']; // Fortschritt über Wiederholungen, Gewicht = optionales Zusatzgewicht
   /* Planänderungen mit Stichtag: gelten ab Woche "from", mit "to" nur bis zu dieser Woche.
      own = nur für die eigenen Daten des Besitzers (Start 30.11.2026), nicht für neue Nutzer und die Android-App. */
   const BA = ['dips', 'schraege-brustpresse', 'scottcurls', 'hammercurls', 'trizeps-ueber-kopf'];
@@ -51,7 +51,7 @@
   const MOVES = { 3: { drop: 3, move: [[4, 3], [5, 4]] } };
   const OWNER_START = '2026-11-30';
   const isOwn = s => s.start === OWNER_START;
-  const VERSION = 10;
+  const VERSION = 11;
   const RESET = 1; // Android-App: Daten einmalig zurücksetzen, wenn der gespeicherte Stand älter ist
   const variantsOf = ex => VARIANTS[ex.id] || ['m', 'h'];
   const eqLabel = (ex, eq) => T((ex && VARIANTS[ex.id] && eq === 'm') ? 'Maschine 1' : EQ[eq] || eq);
@@ -125,7 +125,22 @@
     s.v = VERSION;
     return s;
   }
-  const finish = s => weekFix(changeFix(s));
+  /* Dips zählen wie Beinheben: Wiederholungen + optionales Zusatzgewicht. Alte Einträge (Maschine/Hantel) werden übernommen.
+     Besitzer: 70 kg war das eigene Körpergewicht, also kein Zusatzgewicht. */
+  function dipsFix(s) {
+    const ex = s.exercises.find(e => e.id === 'dips');
+    if (!ex) return s;
+    const log = {};
+    Object.keys(ex.log).forEach(k => {
+      const [w, d, q] = k.split('-'), key = [w, d, 'b'].join('-'), set = Object.assign({}, ex.log[k]);
+      if (q !== 'b' && isOwn(s) && set.w === 70) set.w = 0;
+      if (!log[key] || (set.at || '') > (log[key].at || '')) log[key] = set;
+    });
+    ex.log = log;
+    ex.note = T(NOTES.dips);
+    return s;
+  }
+  const finish = s => dipsFix(weekFix(changeFix(s)));
 
   /* Ab 18.12.2026: jeder Eintrag ist Hantel oder Maschine. Bisherige Einträge = Maschine.
      Tag 4 bekommt Crunches am Ende. */
@@ -312,7 +327,9 @@
   function change(ex) { // letzte zwei Trainings derselben Variante wie das letzte, in %
     const all = sessions(ex); if (!all.length) return null;
     const s = sessions(ex, all[all.length - 1].eq); if (s.length < 2) return null;
-    const a = e1rm(s[s.length - 2].set), b = e1rm(s[s.length - 1].set);
+    const p = s[s.length - 2].set, q = s[s.length - 1].set;
+    if (isBW(ex) && (p.w > 0) !== (q.w > 0)) return null; // mit und ohne Zusatzgewicht ist nicht vergleichbar
+    const a = e1rm(p), b = e1rm(q);
     return (b - a) / a * 100;
   }
   function sessionsInWeek(w) { // Anzahl echter Trainingstage in Woche w
